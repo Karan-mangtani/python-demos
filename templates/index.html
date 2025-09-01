@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">  
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Generator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #6C63FF;
+            --primary-hover: #5A52D5;
+            --secondary-color: #FF6584;
+            --secondary-hover: #E54E6E;
+            --dark-color: #2D3748;
+            --light-color: #F7FAFC;
+            --gray-100: #F7FAFC;
+            --gray-200: #EDF2F7;
+            --gray-300: #E2E8F0;
+            --gray-400: #CBD5E0;
+            --gray-500: #A0AEC0;
+            --success-color: #48BB78;
+            --warning-color: #F59E0B;
+            --error-color: #F56565;
+            --border-radius: 8px;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24);
+            --shadow-md: 0 4px 6px rgba(0,0,0,0.1), 0 1px 3px rgba(0,0,0,0.08);
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+            --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--gray-100);
+            color: var(--dark-color);
+            line-height: 1.6;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        h1, h2, h3, h4 {
+            font-weight: 600;
+            line-height: 1.2;
+            margin-bottom: 1rem;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            color: var(--dark-color);
+            text-align: center;
+            margin-bottom: 2rem;
+            position: relative;
+        }
+        
+        h1:after {
+            content: '';
+            display: block;
+            width: 50px;
+            height: 4px;
+            background: var(--primary-color);
+            margin: 0.5rem auto;
+            border-radius: 2px;
+        }
+        
+        h2 {
+            font-size: 1.75rem;
+            color: var(--dark-color);
+        }
+        
+        p {
+            margin-bottom: 1rem;
+        }
+        
+        .container {
+            background-color: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-md);
+            overflow: hidden;
+        }
+        
+        .section {
+            margin-bottom: 2rem;
+            padding: 2rem;
+            background-color: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-sm);
+            transition: var(--transition);
+        }
+        
+        .section:hover {
+            box-shadow: var(--shadow-md);
+        }
+        
+        #game-input {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+        
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .input-group label {
+            font-weight: 500;
+            font-size: 1rem;
+        }
+        
+        input[type="text"] {
+            padding: 0.75rem 1rem;
+            font-size: 1rem;
+            width: 100%;
+            max-width: 400px;
+            border: 2px solid var(--gray-300);
+            border-radius: var(--border-radius);
+            transition: var(--transition);
+            font-family: 'Poppins', sans-serif;
+        }
+        
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(108, 99, 255, 0.2);
+        }
+        
+        input[type="text"]::placeholder {
+            color: var(--gray-500);
+        }
+        
+        button {
+            padding: 0.75rem 1.5rem;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 500;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            box-shadow: var(--shadow-sm);
+            font-family: 'Poppins', sans-serif;
+        }
+        
+        button:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        button:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(108, 99, 255, 0.4);
+        }
+        
+        button:disabled {
+            background-color: var(--gray-400);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .loading {
+            display: none;
+            align-items: center;
+            gap: 0.75rem;
+            margin-top: 1rem;
+            color: var(--primary-color);
+            font-weight: 500;
+        }
+        
+        .loading-spinner {
+            width: 1.5rem;
+            height: 1.5rem;
+            border: 3px solid rgba(108, 99, 255, 0.3);
+            border-top-color: var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        iframe {
+            width: 100%;
+            height: 600px;
+            border: none;
+            border-radius: var(--border-radius);
+            display: none;
+            box-shadow: var(--shadow-sm);
+            background-color: var(--gray-100);
+        }
+        
+        .error-message {
+            color: var(--error-color);
+            margin-top: 1rem;
+            padding: 0.75rem;
+            background-color: rgba(245, 101, 101, 0.1);
+            border-radius: var(--border-radius);
+            display: none;
+        }
+        
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid var(--gray-200);
+            margin-bottom: 2rem;
+            position: relative;
+            overflow-x: auto;
+        }
+        
+        .tab {
+            padding: 1rem 2rem;
+            cursor: pointer;
+            font-weight: 500;
+            color: var(--gray-500);
+            transition: var(--transition);
+            position: relative;
+            white-space: nowrap;
+        }
+        
+        .tab:hover {
+            color: var(--primary-color);
+        }
+        
+        .tab.active {
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+        
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background-color: var(--primary-color);
+        }
+        
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .game-library {
+            margin-top: 0;
+        }
+        
+        .header-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        
+        .refresh-btn {
+            background-color: var(--secondary-color);
+            padding: 0.5rem 1rem;
+        }
+        
+        .refresh-btn:hover {
+            background-color: var(--secondary-hover);
+        }
+        
+        .game-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+        
+        .game-card {
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            cursor: pointer;
+            transition: var(--transition);
+            background-color: white;
+            box-shadow: var(--shadow-sm);
+            border: 2px solid transparent;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+        
+        .game-card:hover {
+            box-shadow: var(--shadow-md);
+            transform: translateY(-4px);
+            border-color: var(--primary-color);
+        }
+        
+        .game-card:hover .delete-btn {
+            opacity: 1;
+        }
+        
+        .game-card.active {
+            border-color: var(--primary-color);
+            background-color: rgba(108, 99, 255, 0.05);
+        }
+        
+        .delete-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background-color: var(--error-color);
+            color: white;
+            border: none;
+            cursor: pointer;
+            opacity: 0;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            font-size: 14px;
+            z-index: 10;
+        }
+        
+        .delete-btn:hover {
+            background-color: #e53e3e;
+            transform: scale(1.1);
+        }
+        
+        .delete-btn:focus {
+            opacity: 1;
+            outline: 2px solid var(--error-color);
+            outline-offset: 2px;
+        }
+        
+        .game-card h3 {
+            margin-top: 0;
+            margin-bottom: 0.5rem;
+            color: var(--dark-color);
+            font-size: 1.25rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        .timestamp {
+            margin-top: auto;
+            font-size: 0.75rem;
+            color: var(--gray-500);
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+        
+        .game-icon {
+            width: 50px;
+            height: 50px;
+            background-color: var(--primary-color);
+            border-radius: var(--border-radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1rem;
+            color: white;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+        
+        .no-games {
+            text-align: center;
+            padding: 3rem 0;
+            color: var(--gray-500);
+        }
+        
+        .no-games p {
+            margin-bottom: 1.5rem;
+        }
+        
+        .empty-state {
+            max-width: 300px;
+            margin: 0 auto;
+        }
+        
+        .game-frame-container {
+            position: relative;
+            width: 100%;
+            height: 600px;
+            margin-top: 1rem;
+        }
+        
+        .game-frame-placeholder {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--gray-200);
+            border-radius: var(--border-radius);
+            color: var(--gray-500);
+            font-weight: 500;
+            text-align: center;
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 1rem;
+            }
+            
+            .section {
+                padding: 1.5rem;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            h2 {
+                font-size: 1.5rem;
+            }
+            
+            .game-list {
+                grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            }
+            
+            .delete-btn {
+                opacity: 1; /* Always visible on mobile */
+                width: 32px;
+                height: 32px;
+                font-size: 16px;
+            }
+            
+            iframe {
+                height: 450px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 1.75rem;
+            }
+            
+            .tab {
+                padding: 0.75rem 1.25rem;
+            }
+            
+            .game-list {
+                grid-template-columns: 1fr;
+            }
+            
+            iframe {
+                height: 350px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>AI Game Generator</h1>
+    
+    <div class="container">
+        <div class="tabs">
+            <div class="tab active" data-tab="create">Create Game</div>
+            <div class="tab" data-tab="library">Game Library</div>
+        </div>
+        
+        <div id="create-tab" class="tab-content active">
+            <div class="section" id="game-input">
+                <h2>Create Your Own Game</h2>
+                <p>Enter a name and our AI will generate a custom  game for you!</p>
+                <p>Apologies, if game not generated at first attempt</p>
+
+                <div class="input-group">
+                    <label for="game-name">Game Name</label>
+                    <input type="text" id="game-name" placeholder="Enter an exciting game name...">
+                </div>
+                
+                <div>
+                    <button id="generate-btn">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="16 3 21 3 21 8"></polyline>
+                            <line x1="4" y1="20" x2="21" y2="3"></line>
+                            <path d="M21 13v8h-8"></path>
+                        </svg>
+                        Generate Game
+                    </button>
+                    <div id="loading" class="loading">
+                        <div class="loading-spinner"></div>
+                        <span>Creating your game... This might take few minutes</span>
+                    </div>
+                    <div id="error-message" class="error-message"></div>
+                </div>
+            </div>
+            
+            <div class="section" id="game-output">
+                <h2>Your Game</h2>
+                <div class="game-frame-container">
+                    <iframe id="game-frame" sandbox="allow-scripts allow-same-origin allow-popups allow-forms"></iframe>
+                    <div class="game-frame-placeholder" id="game-placeholder">
+                        <div>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="6" y1="4" x2="18" y2="4"></line>
+                                <line x1="6" y1="9" x2="18" y2="9"></line>
+                                <line x1="6" y1="14" x2="18" y2="14"></line>
+                                <line x1="6" y1="19" x2="18" y2="19"></line>
+                            </svg>
+                            <p>Your game will appear here after generation</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="library-tab" class="tab-content">
+            <div class="section game-library">
+                <div class="header-actions">
+                    <h2>Your Game Library</h2>
+                    <button class="refresh-btn" id="refresh-library">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 2v6h-6"></path>
+                            <path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path>
+                            <path d="M3 22v-6h6"></path>
+                            <path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path>
+                        </svg>
+                        Refresh
+                    </button>
+                </div>
+                <p>Select a game to play from your collection:</p>
+                <div class="game-list" id="game-list">
+                    <div class="loading">
+                        <div class="loading-spinner"></div>
+                        <span>Loading games...</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="section" id="library-game-output">
+                <h2 id="selected-game-title">Selected Game</h2>
+                <div class="game-frame-container">
+                    <iframe id="library-game-frame" sandbox="allow-scripts allow-same-origin allow-popups allow-forms"></iframe>
+                    <div class="game-frame-placeholder" id="library-game-placeholder">
+                        <div>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                <circle cx="15.5" cy="8.5" r="1.5"></circle>
+                                <path d="M17 16a5 5 0 0 0-10 0"></path>
+                            </svg>
+                            <p>Select a game from your library to play</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Tab switching functionality
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                // Remove active class from all tabs
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                
+                // Add active class to clicked tab
+                tab.classList.add('active');
+                document.getElementById(`${tab.dataset.tab}-tab`).classList.add('active');
+                
+                // Load game library if that tab is activated
+                if (tab.dataset.tab === 'library') {
+                    loadGameLibrary();
+                }
+            });
+        });
+        
+        // Game generation functionality
+        document.getElementById('generate-btn').addEventListener('click', async function() {
+            const gameName = document.getElementById('game-name').value.trim();
+            const errorMessage = document.getElementById('error-message');
+            const loading = document.getElementById('loading');
+            const gameFrame = document.getElementById('game-frame');
+            const gamePlaceholder = document.getElementById('game-placeholder');
+            
+            if (!gameName) {
+                errorMessage.textContent = 'Please enter a game name';
+                errorMessage.style.display = 'block';
+                return;
+            }
+            
+            loading.style.display = 'flex';
+            document.getElementById('generate-btn').disabled = true;
+            gameFrame.style.display = 'none';
+            gamePlaceholder.style.display = 'flex';
+            errorMessage.style.display = 'none';
+            
+            try {
+                const formData = new FormData();
+                formData.append('game_name', gameName);
+                
+                const response = await fetch('/generate_game', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Clear any previous content
+                    gameFrame.srcdoc = '';
+                    
+                    // Set the HTML content directly using srcdoc attribute
+                    gameFrame.srcdoc = data.game_code;
+                    
+                    // Display the iframe
+                    gameFrame.style.display = 'block';
+                    gamePlaceholder.style.display = 'none';
+                    
+                    // If we're in create tab, switch to library tab after a short delay to refresh
+                    setTimeout(() => {
+                        loadGameLibrary();
+                    }, 1000);
+                } else {
+                    errorMessage.textContent = 'Error generating game: ' + (data.error || 'Unknown error');
+                    errorMessage.style.display = 'block';
+                }
+            } catch (error) {
+                errorMessage.textContent = 'Error: ' + error.message;
+                errorMessage.style.display = 'block';
+            } finally {
+                loading.style.display = 'none';
+                document.getElementById('generate-btn').disabled = false;
+            }
+        });
+        
+        // Game library functionality
+        async function loadGameLibrary() {
+            const gameList = document.getElementById('game-list');
+            gameList.innerHTML = `
+                <div class="loading" style="display: flex;">
+                    <div class="loading-spinner"></div>
+                    <span>Loading games...</span>
+                </div>
+            `;
+            
+            try {
+                const response = await fetch('/list_games');
+                const data = await response.json();
+                
+                if (data.success && data.games && data.games.length > 0) {
+                    gameList.innerHTML = '';
+                    
+                    data.games.forEach(game => {
+                        const gameCard = document.createElement('div');
+                        gameCard.className = 'game-card';
+                        gameCard.dataset.id = game.id;
+                        
+                        // Format date
+                        const date = new Date(game.created_at * 1000);
+                        const formattedDate = date.toLocaleDateString(undefined, {
+                            year: 'numeric', 
+                            month: 'short', 
+                            day: 'numeric'
+                        });
+                        
+                        // Get first letter for icon
+                        const firstLetter = game.name.charAt(0).toUpperCase();
+                        
+                        gameCard.innerHTML = `
+                            <button class="delete-btn" data-game-id="${game.id}" title="Delete game">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="3 6 5 6 21 6"></polyline>
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                    <line x1="10" y1="11" x2="10" y2="17"></line>
+                                    <line x1="14" y1="11" x2="14" y2="17"></line>
+                                </svg>
+                            </button>
+                            <div class="game-icon">${firstLetter}</div>
+                            <h3 title="${game.name}">${game.name}</h3>
+                            <div class="timestamp">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <polyline points="12 6 12 12 16 14"></polyline>
+                                </svg>
+                                ${formattedDate}
+                            </div>
+                        `;
+                        
+                        gameCard.addEventListener('click', (e) => {
+                            // Don't trigger card click if delete button was clicked
+                            if (e.target.closest('.delete-btn')) {
+                                return;
+                            }
+                            
+                            // Remove active class from all cards
+                            document.querySelectorAll('.game-card').forEach(card => {
+                                card.classList.remove('active');
+                            });
+                            
+                            // Add active class to this card
+                            gameCard.classList.add('active');
+                            
+                            // Load the game
+                            loadGame(game.id, game.name);
+                        });
+                        
+                        // Add delete functionality
+                        const deleteBtn = gameCard.querySelector('.delete-btn');
+                        deleteBtn.addEventListener('click', async (e) => {
+                            e.stopPropagation(); // Prevent card click
+                            
+                            if (confirm(`Are you sure you want to delete "${game.name}"? This action cannot be undone.`)) {
+                                await deleteGame(game.id, gameCard);
+                            }
+                        });
+                        
+                        gameList.appendChild(gameCard);
+                    });
+                } else {
+                    gameList.innerHTML = `
+                        <div class="no-games">
+                            <div class="empty-state">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                                    <line x1="8" y1="21" x2="16" y2="21"></line>
+                                    <line x1="12" y1="17" x2="12" y2="21"></line>
+                                </svg>
+                                <p>No games found yet. Create your first game!</p>
+                                <button id="create-first-game">Create A Game</button>
+                            </div>
+                        </div>
+                    `;
+                    
+                    document.getElementById('create-first-game').addEventListener('click', () => {
+                        document.querySelector('.tab[data-tab="create"]').click();
+                    });
+                }
+            } catch (error) {
+                gameList.innerHTML = `
+                    <div class="error-message" style="display:block">
+                        Error loading games: ${error.message}
+                    </div>
+                `;
+            }
+        }
+        
+        async function deleteGame(gameId, gameCard) {
+            try {
+                // Show loading state on the card
+                const originalContent = gameCard.innerHTML;
+                gameCard.innerHTML = `
+                    <div style="display: flex; align-items: center; justify-content: center; height: 100%; color: var(--error-color);">
+                        <div class="loading-spinner" style="border-top-color: var(--error-color);"></div>
+                        <span style="margin-left: 10px;">Deleting...</span>
+                    </div>
+                `;
+                
+                const response = await fetch(`/delete_game/${gameId}`, {
+                    method: 'DELETE'
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Remove the card with animation
+                    gameCard.style.transform = 'scale(0)';
+                    gameCard.style.opacity = '0';
+                    
+                    setTimeout(() => {
+                        gameCard.remove();
+                        
+                        // Check if this was the currently displayed game
+                        const libraryGameFrame = document.getElementById('library-game-frame');
+                        const currentlyActive = document.querySelector('.game-card.active');
+                        
+                        if (!currentlyActive) {
+                            // Reset the game display area
+                            libraryGameFrame.style.display = 'none';
+                            document.getElementById('library-game-placeholder').style.display = 'flex';
+                            document.getElementById('library-game-placeholder').innerHTML = `
+                                <div>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                        <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                        <circle cx="15.5" cy="8.5" r="1.5"></circle>
+                                        <path d="M17 16a5 5 0 0 0-10 0"></path>
+                                    </svg>
+                                    <p>Select a game from your library to play</p>
+                                </div>
+                            `;
+                            document.getElementById('selected-game-title').textContent = 'Selected Game';
+                        }
+                        
+                        // Check if no games left
+                        const remainingGames = document.querySelectorAll('.game-card');
+                        if (remainingGames.length === 0) {
+                            document.getElementById('game-list').innerHTML = `
+                                <div class="no-games">
+                                    <div class="empty-state">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+                                            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                                            <line x1="8" y1="21" x2="16" y2="21"></line>
+                                            <line x1="12" y1="17" x2="12" y2="21"></line>
+                                        </svg>
+                                        <p>No games found yet. Create your first game!</p>
+                                        <button id="create-first-game">Create A Game</button>
+                                    </div>
+                                </div>
+                            `;
+                            
+                            document.getElementById('create-first-game').addEventListener('click', () => {
+                                document.querySelector('.tab[data-tab="create"]').click();
+                            });
+                        }
+                    }, 300);
+                } else {
+                    throw new Error(data.error || 'Failed to delete game');
+                }
+            } catch (error) {
+                // Restore original content on error
+                gameCard.innerHTML = originalContent;
+                alert('Error deleting game: ' + error.message);
+                
+                // Re-add event listeners
+                gameCard.addEventListener('click', (e) => {
+                    if (e.target.closest('.delete-btn')) return;
+                    document.querySelectorAll('.game-card').forEach(card => card.classList.remove('active'));
+                    gameCard.classList.add('active');
+                    loadGame(gameCard.dataset.id, gameCard.querySelector('h3').textContent);
+                });
+                
+                const deleteBtn = gameCard.querySelector('.delete-btn');
+                deleteBtn.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    if (confirm(`Are you sure you want to delete this game? This action cannot be undone.`)) {
+                        await deleteGame(gameCard.dataset.id, gameCard);
+                    }
+                });
+            }
+        }
+        
+        async function loadGame(gameId, gameName) {
+            const gameFrame = document.getElementById('library-game-frame');
+            const gameTitle = document.getElementById('selected-game-title');
+            const gamePlaceholder = document.getElementById('library-game-placeholder');
+            
+            // Show loading state
+            gameFrame.style.display = 'none';
+            gamePlaceholder.style.display = 'flex';
+            gamePlaceholder.innerHTML = `
+                <div>
+                    <div class="loading-spinner"></div>
+                    <p>Loading ${gameName}...</p>
+                </div>
+            `;
+            gameTitle.textContent = `Loading ${gameName}...`;
+            
+            try {
+                const response = await fetch(`/game/${gameId}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Set the game title
+                    gameTitle.textContent = data.game_name;
+                    
+                    // Clear any previous content
+                    gameFrame.srcdoc = '';
+                    
+                    // Set the HTML content directly using srcdoc attribute
+                    gameFrame.srcdoc = data.game_code;
+                    
+                    // Display the iframe
+                    gameFrame.style.display = 'block';
+                    gamePlaceholder.style.display = 'none';
+                } else {
+                    gameTitle.textContent = 'Error Loading Game';
+                    gamePlaceholder.innerHTML = `
+                        <div>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="12" y1="8" x2="12" y2="12"></line>
+                                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                            </svg>
+                            <p>Error loading game: ${data.error || 'Unknown error'}</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                gameTitle.textContent = 'Error Loading Game';
+                gamePlaceholder.innerHTML = `
+                    <div>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                        </svg>
+                        <p>Error: ${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+        
+        // Refresh library button
+        document.getElementById('refresh-library').addEventListener('click', loadGameLibrary);
+
+        // Add Enter key support for game name input
+        document.getElementById('game-name').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                document.getElementById('generate-btn').click();
+            }
+        });
+
+        // Hide placeholder when iframe is loaded
+        document.getElementById('game-frame').addEventListener('load', function() {
+            if (this.srcdoc) {
+                document.getElementById('game-placeholder').style.display = 'none';
+            }
+        });
+
+        document.getElementById('library-game-frame').addEventListener('load', function() {
+            if (this.srcdoc) {
+                document.getElementById('library-game-placeholder').style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>

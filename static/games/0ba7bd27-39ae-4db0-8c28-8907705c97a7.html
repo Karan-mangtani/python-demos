@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>X an O</title>
+    <!-- Embedded CSS for attractive styling and responsive design -->
+    <style>
+        /* Global Styles & Layout */
+        html, body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden; /* Prevent scrolling */
+            height: 100%;
+            width: 100%;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #282c34; /* Dark background */
+            color: #abb2bf; /* Light text */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            user-select: none; /* Prevent text selection */
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+
+        #game-container {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            width: clamp(300px, 90vw, 800px); /* Responsive width */
+            height: clamp(500px, 90vh, 900px); /* Responsive height */
+            max-width: 100vw;
+            max-height: 100vh;
+            border: 2px solid #61afef;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.6);
+            background-color: #3e4451;
+            padding: 15px;
+            box-sizing: border-box;
+            text-align: center;
+        }
+
+        /* Header & Scoreboard */
+        #game-header {
+            width: 100%;
+            margin-bottom: 15px;
+        }
+
+        #game-title {
+            font-size: clamp(2.2em, 6vw, 3.5em);
+            color: #e06c75;
+            margin: 0;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.4);
+        }
+
+        #score-board {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 10px;
+            font-size: clamp(1em, 2.5vw, 1.4em);
+            font-weight: bold;
+        }
+
+        .player-score {
+            padding: 5px 10px;
+            border-radius: 5px;
+            background-color: #282c34;
+            box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.3);
+            min-width: 60px;
+        }
+        #score-x { color: #e06c75; }
+        #score-o { color: #98c379; }
+        #score-draw { color: #61afef; }
+
+        #status-display {
+            margin-top: 15px;
+            font-size: clamp(1.1em, 3vw, 1.6em);
+            min-height: 1.6em; /* Reserve space */
+            color: #c678dd;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Game Area & Instructions */
+        #game-area {
+            flex-grow: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            padding: 10px 0;
+            box-sizing: border-box;
+        }
+
+        #instructions {
+            background-color: #282c34;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
+            max-width: 90%;
+            font-size: clamp(0.9em, 2vw, 1.1em);
+        }
+        #instructions h2 {
+            color: #61afef;
+            margin-top: 0;
+            font-size: clamp(1.5em, 4vw, 2em);
+        }
+        #instructions p {
+            margin: 10px 0;
+            line-height: 1.4;
+        }
+
+        /* Game Board */
+        #board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 8px;
+            width: min(calc(100% - 30px), 450px); /* Max width for board */
+            height: min(calc(100% - 30px), 450px); /* Keep aspect ratio square */
+            background-color: #5c6370;
+            border-radius: 10px;
+            padding: 8px;
+            box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.4);
+            display: none; /* Hidden by default */
+        }
+
+        .cell {
+            background-color: #282c34;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: clamp(3em, 8vw, 5em); /* Responsive font size */
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: background-color 0.2s ease-in-out, transform 0.1s ease-out, box-shadow 0.2s ease-in-out;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+        }
+
+        .cell:hover:not(.x):not(.o):not(.disabled) {
+            background-color: #3e4451;
+            transform: scale(1.05);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+        }
+
+        .cell.x { color: #e06c75; } /* Red for X */
+        .cell.o { color: #98c379; } /* Green for O */
+        .cell.disabled { cursor: default; } /* No cursor change when disabled */
+
+        /* Winning cells highlight */
+        .cell.winning {
+            background-color: #00ff00; /* Bright green */
+            color: #282c34; /* Dark text for contrast */
+            box-shadow: 0 0 20px #00ff00;
+            animation: pulse-glow 1s infinite alternate;
+        }
+        @keyframes pulse-glow {
+            from { box-shadow: 0 0 10px #00ff00; }
+            to { box-shadow: 0 0 25px #00ff00, 0 0 35px #00ff00; }
+        }
+
+        /* Controls */
+        #controls {
+            display: flex;
+            gap: 10px;
+            padding-top: 15px;
+            justify-content: center;
+            flex-wrap: wrap; /* For smaller screens */
+            width: 100%;
+            border-top: 1px solid #5c6370;
+            margin-top: auto; /* Pushes controls to bottom */
+        }
+
+        button {
+            background-color: #61afef;
+            color: #282c34;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: clamp(0.9em, 2.2vw, 1.1em);
+            font-weight: bold;
+            transition: background-color 0.2s ease-in-out, transform 0.1s ease-out, box-shadow 0.2s ease-in-out;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
+            min-width: 90px;
+        }
+
+        button:hover:not(:disabled) {
+            background-color: #52a0e0;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.5);
+        }
+
+        button:active:not(:disabled) {
+            transform: translateY(0);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+        }
+
+        button:disabled {
+            background-color: #4a505c;
+            color: #888;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        #start-btn { background-color: #98c379; color: #282c34; }
+        #start-btn:hover:not(:disabled) { background-color: #8ac06b; }
+
+        #stop-btn { background-color: #e06c75; color: #282c34; }
+        #stop-btn:hover:not(:disabled) { background-color: #d15d6a; }
+
+        #fullscreen-btn.exit {
+            background-color: #c678dd;
+        }
+        #fullscreen-btn.exit:hover:not(:disabled) {
+            background-color: #b76bc4;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <div id="game-header">
+            <h1 id="game-title">X an O</h1>
+            <div id="score-board">
+                <span id="score-x" class="player-score">X: 0</span>
+                <span id="score-o" class="player-score">O: 0</span>
+                <span id="score-draw" class="player-score">Draws: 0</span>
+            </div>
+            <div id="status-display"></div>
+        </div>
+
+        <div id="game-area">
+            <div id="instructions">
+                <h2>Welcome to X an O!</h2>
+                <p><strong>Objective:</strong> Be the first to get three of your marks (X or O) in a row—horizontally, vertically, or diagonally.</p>
+                <p>You play as <strong>X</strong> against the computer (<strong>O</strong>).</p>
+                <p>Click on any empty square to place your mark.</p>
+                <p><strong>Keyboard Shortcut:</strong> Press the 'F' key to toggle Fullscreen mode.</p>
+                <p>Click <strong>START</strong> to begin your game!</p>
+            </div>
+            <div id="board">
+                <!-- 3x3 grid of cells -->
+                <div class="cell" data-cell-index="0"></div>
+                <div class="cell" data-cell-index="1"></div>
+                <div class="cell" data-cell-index="2"></div>
+                <div class="cell" data-cell-index="3"></div>
+                <div class="cell" data-cell-index="4"></div>
+                <div class="cell" data-cell-index="5"></div>
+                <div class="cell" data-cell-index="6"></div>
+                <div class="cell" data-cell-index="7"></div>
+                <div class="cell" data-cell-index="8"></div>
+            </div>
+        </div>
+
+        <div id="controls">
+            <button id="start-btn">START</button>
+            <button id="pause-btn" disabled>PAUSE</button>
+            <button id="restart-btn" disabled>RESTART</button>
+            <button id="stop-btn" disabled>STOP</button>
+            <button id="fullscreen-btn">FULLSCREEN</button>
+        </div>
+    </div>
+
+    <!-- Embedded JavaScript for game logic -->
+    <script>
+        // --- Constants and DOM Elements ---
+        const PLAYER_X = 'X';
+        const PLAYER_O = 'O'; // AI
+        const WINNING_COMBINATIONS = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], // Rows
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], // Columns
+            [0, 4, 8], [2, 4, 6]             // Diagonals
+        ];
+
+        const gameContainer = document.getElementById('game-container');
+        const board = document.getElementById('board');
+        const cells = document.querySelectorAll('.cell');
+        const statusDisplay = document.getElementById('status-display');
+        const instructionsDiv = document.getElementById('instructions');
+
+        const scoreXSpan = document.getElementById('score-x');
+        const scoreOSpan = document.getElementById('score-o');
+        const scoreDrawSpan = document.getElementById('score-draw');
+
+        const startBtn = document.getElementById('start-btn');
+        const pauseBtn = document.getElementById('pause-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const stopBtn = document.getElementById('stop-btn');
+        const fullscreenBtn = document.getElementById('fullscreen-btn');
+
+        // --- Game State Variables ---
+        let boardState = ['', '', '', '', '', '', '', '', ''];
+        let currentPlayer = PLAYER_X;
+        let isGameActive = false;
+        let isPaused = false;
+        let isAIThinking = false;
+        let scores = { x: 0, o: 0, draws: 0 };
+        let animationFrameId;
+        let aiDelayTimeout;
+
+        // --- Sound Effects (Optional) ---
+        const moveSound = new Audio('https://www.soundjay.com/buttons/button-2.wav');
+        const winSound = new Audio('https://www.soundjay.com/misc/success-sound-2.wav');
+        const drawSound = new Audio('https://www.soundjay.com/misc/fanfare.wav'); // Could be a simpler sound
+
+        // --- Game Initialization ---
+        function initGame() {
+            loadScores();
+            updateScoresDisplay();
+            statusDisplay.textContent = "Click START to play!";
+            board.style.display = 'none';
+            instructionsDiv.style.display = 'block';
+            toggleControlButtons(false, true, true, true); // Start enabled, others disabled
+            isGameActive = false;
+            isPaused = false;
+
+            // Setup event listeners
+            cells.forEach(cell => cell.addEventListener('click', handleCellClick));
+            startBtn.addEventListener('click', startGame);
+            pauseBtn.addEventListener('click', togglePause);
+            restartBtn.addEventListener('click', restartGame);
+            stopBtn.addEventListener('click', stopGame);
+            fullscreenBtn.addEventListener('click', toggleFullscreen);
+            document.addEventListener('keydown', handleKeyPress);
+            document.addEventListener('fullscreenchange', handleFullscreenChange);
+
+            // Start the game loop (mostly idle for Tic-Tac-Toe, but fulfills requirement)
+            gameLoop();
+        }
+
+        // --- Game Loop (requestAnimationFrame) ---
+        function gameLoop() {
+            // For Tic-Tac-Toe, not much needs to be updated per frame,
+            // but this structure fulfills the requestAnimationFrame requirement.
+            // It ensures the browser is ready for visual updates.
+            animationFrameId = requestAnimationFrame(gameLoop);
+        }
+
+        // --- Core Game Logic ---
+        function startGame() {
+            clearTimeout(aiDelayTimeout);
+            boardState = ['', '', '', '', '', '', '', '', ''];
+            cells.forEach(cell => {
+                cell.textContent = '';
+                cell.classList.remove(PLAYER_X.toLowerCase(), PLAYER_O.toLowerCase(), 'winning', 'disabled');
+            });
+            currentPlayer = PLAYER_X;
+            isGameActive = true;
+            isPaused = false;
+            isAIThinking = false;
+            statusDisplay.textContent = `Player ${currentPlayer}'s turn!`;
+            board.style.display = 'grid';
+            instructionsDiv.style.display = 'none';
+            toggleControlButtons(true, false, false, false); // Pause, Restart, Stop enabled
+        }
+
+        function togglePause() {
+            if (!isGameActive) return;
+            isPaused = !isPaused;
+            pauseBtn.textContent = isPaused ? 'RESUME' : 'PAUSE';
+            statusDisplay.textContent = isPaused ? "Game Paused!" : `Player ${currentPlayer}'s turn!`;
+            board.classList.toggle('disabled', isPaused); // Visually disable board
+            cells.forEach(cell => cell.classList.toggle('disabled', isPaused));
+            if (isPaused) {
+                clearTimeout(aiDelayTimeout);
+            } else if (currentPlayer === PLAYER_O && !isAIThinking) {
+                aiMove(); // Resume AI if it was its turn
+            }
+        }
+
+        function restartGame() {
+            if (!isGameActive && scores.x === 0 && scores.o === 0 && scores.draws === 0) {
+                 // If game hasn't started and scores are 0, consider it a fresh start (like stop)
+                 stopGame();
+                 return;
+            }
+            startGame(); // Just re-initialize the board, keep scores
+            statusDisplay.textContent = "New game started!";
+        }
+
+        function stopGame() {
+            clearTimeout(aiDelayTimeout);
+            boardState = ['', '', '', '', '', '', '', '', ''];
+            cells.forEach(cell => {
+                cell.textContent = '';
+                cell.classList.remove(PLAYER_X.toLowerCase(), PLAYER_O.toLowerCase(), 'winning', 'disabled');
+            });
+            scores = { x: 0, o: 0, draws: 0 };
+            saveScores();
+            updateScoresDisplay();
+            isGameActive = false;
+            isPaused = false;
+            isAIThinking = false;
+            statusDisplay.textContent = "Game Stopped. Click START to play!";
+            board.style.display = 'none';
+            instructionsDiv.style.display = 'block';
+            toggleControlButtons(false, true, true, true); // Start enabled, others disabled
+            pauseBtn.textContent = 'PAUSE';
+        }
+
+        function toggleControlButtons(startDisabled, pauseDisabled, restartDisabled, stopDisabled) {
+            startBtn.disabled = startDisabled;
+            pauseBtn.disabled = pauseDisabled;
+            restartBtn.disabled = restartDisabled;
+            stopBtn.disabled = stopDisabled;
+        }
+
+        function handleCellClick(event) {
+            if (!isGameActive || isPaused || isAIThinking || currentPlayer === PLAYER_O) {
+                return;
+            }
+
+            const clickedCell = event.target;
+            const clickedCellIndex = parseInt(clickedCell.dataset.cellIndex);
+
+            if (boardState[clickedCellIndex] !== '') {
+                return; // Cell already occupied
+            }
+
+            makeMove(clickedCellIndex);
+        }
+
+        function makeMove(cellIndex) {
+            if (!isGameActive || isPaused || boardState[cellIndex] !== '') {
+                return;
+            }
+
+            boardState[cellIndex] = currentPlayer;
+            cells[cellIndex].textContent = currentPlayer;
+            cells[cellIndex].classList.add(currentPlayer.toLowerCase());
+            moveSound.play();
+
+            const winner = checkWin();
+            const isDraw = checkDraw();
+
+            if (winner) {
+                endGame(winner);
+            } else if (isDraw) {
+                endGame('Draw');
+            } else {
+                switchPlayer();
+                if (currentPlayer === PLAYER_O) {
+                    aiMove();
+                } else {
+                    statusDisplay.textContent = `Player ${currentPlayer}'s turn!`;
+                }
+            }
+        }
+
+        function switchPlayer() {
+            currentPlayer = currentPlayer === PLAYER_X ? PLAYER_O : PLAYER_X;
+        }
+
+        function checkWin() {
+            for (let i = 0; i < WINNING_COMBINATIONS.length; i++) {
+                const [a, b, c] = WINNING_COMBINATIONS[i];
+                if (boardState[a] && boardState[a] === boardState[b] && boardState[a] === boardState[c]) {
+                    // Highlight winning cells
+                    cells[a].classList.add('winning');
+                    cells[b].classList.add('winning');
+                    cells[c].classList.add('winning');
+                    return boardState[a]; // Return winner (X or O)
+                }
+            }
+            return null;
+        }
+
+        function checkDraw() {
+            return boardState.every(cell => cell !== ''); // All cells filled
+        }
+
+        function endGame(result) {
+            isGameActive = false;
+            clearTimeout(aiDelayTimeout);
+            cells.forEach(cell => cell.classList.add('disabled')); // Disable further clicks
+
+            if (result === 'Draw') {
+                scores.draws++;
+                statusDisplay.textContent = "It's a Draw!";
+                drawSound.play();
+            } else {
+                if (result === PLAYER_X) {
+                    scores.x++;
+                    statusDisplay.textContent = "Player X Wins!";
+                } else { // result === PLAYER_O
+                    scores.o++;
+                    statusDisplay.textContent = "Player O (AI) Wins!";
+                }
+                winSound.play();
+            }
+            saveScores();
+            updateScoresDisplay();
+            toggleControlButtons(false, true, false, false); // Start, Restart, Stop enabled. Pause disabled.
+        }
+
+        // --- AI Logic (Simple Tic-Tac-Toe AI) ---
+        function aiMove() {
+            isAIThinking = true;
+            statusDisplay.textContent = "Player O (AI) is thinking...";
+            clearTimeout(aiDelayTimeout); // Ensure no old timeouts
+            aiDelayTimeout = setTimeout(() => {
+                let bestMove = -1;
+
+                // 1. Check if AI can win
+                bestMove = findWinningMove(PLAYER_O);
+                if (bestMove !== -1) {
+                    makeMove(bestMove);
+                    isAIThinking = false;
+                    return;
+                }
+
+                // 2. Check if player can win and block
+                bestMove = findWinningMove(PLAYER_X);
+                if (bestMove !== -1) {
+                    makeMove(bestMove);
+                    isAIThinking = false;
+                    return;
+                }
+
+                // 3. Take center if available
+                if (boardState[4] === '') {
+                    bestMove = 4;
+                } else {
+                    // 4. Take a corner if available
+                    const corners = [0, 2, 6, 8];
+                    let availableCorners = corners.filter(index => boardState[index] === '');
+                    if (availableCorners.length > 0) {
+                        bestMove = availableCorners[Math.floor(Math.random() * availableCorners.length)];
+                    } else {
+                        // 5. Take any empty side
+                        const sides = [1, 3, 5, 7];
+                        let availableSides = sides.filter(index => boardState[index] === '');
+                        if (availableSides.length > 0) {
+                            bestMove = availableSides[Math.floor(Math.random() * availableSides.length)];
+                        } else {
+                            // Fallback: take any empty spot (should not happen if draw check works)
+                            let emptyCells = boardState.map((cell, index) => cell === '' ? index : -1).filter(index => index !== -1);
+                            if (emptyCells.length > 0) {
+                                bestMove = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+                            }
+                        }
+                    }
+                }
+
+                if (bestMove !== -1) {
+                    makeMove(bestMove);
+                }
+                isAIThinking = false;
+            }, 800); // Simulate AI "thinking" delay
+        }
+
+        function findWinningMove(player) {
+            for (let i = 0; i < WINNING_COMBINATIONS.length; i++) {
+                const [a, b, c] = WINNING_COMBINATIONS[i];
+                const line = [boardState[a], boardState[b], boardState[c]];
+
+                // Count player's marks and empty cells in the line
+                const playerCount = line.filter(cell => cell === player).length;
+                const emptyCount = line.filter(cell => cell === '').length;
+
+                // If player has two marks and one empty cell, that's a potential winning move
+                if (playerCount === 2 && emptyCount === 1) {
+                    // Find the index of the empty cell
+                    if (boardState[a] === '') return a;
+                    if (boardState[b] === '') return b;
+                    if (boardState[c] === '') return c;
+                }
+            }
+            return -1; // No winning move found
+        }
+
+
+        // --- UI Update Functions ---
+        function updateScoresDisplay() {
+            scoreXSpan.textContent = `X: ${scores.x}`;
+            scoreOSpan.textContent = `O: ${scores.o}`;
+            scoreDrawSpan.textContent = `Draws: ${scores.draws}`;
+        }
+
+        // --- Local Storage for High Scores ---
+        function saveScores() {
+            localStorage.setItem('xanoScores', JSON.stringify(scores));
+        }
+
+        function loadScores() {
+            const savedScores = localStorage.getItem('xanoScores');
+            if (savedScores) {
+                scores = JSON.parse(savedScores);
+            }
+        }
+
+        // --- Fullscreen Functionality ---
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                gameContainer.requestFullscreen().catch(err => {
+                    alert(`Error attempting to enable full-screen mode: ${err.message} (${err.name})`);
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        function handleFullscreenChange() {
+            if (document.fullscreenElement) {
+                fullscreenBtn.textContent = 'EXIT FULLSCREEN';
+                fullscreenBtn.classList.add('exit');
+            } else {
+                fullscreenBtn.textContent = 'FULLSCREEN';
+                fullscreenBtn.classList.remove('exit');
+            }
+        }
+
+        // --- Keyboard Shortcuts ---
+        function handleKeyPress(event) {
+            if (event.key === 'f' || event.key === 'F') {
+                toggleFullscreen();
+            }
+        }
+
+        // --- Initial Call to Setup Game ---
+        document.addEventListener('DOMContentLoaded', initGame);
+    </script>
+</body>
+</html>
