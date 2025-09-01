@@ -1,0 +1,87 @@
+# Git
+.git
+.gitignore
+
+# Docker
+Dockerfile
+.dockerignore
+
+# Python
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.Python
+env
+pip-log.txt
+pip-delete-this-directory.txt
+.tox
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.log
+.git
+.mypy_cache
+.pytest_cache
+.hypothesis
+
+# Virtual environments
+venv/
+lipsync/
+.env
+.venv
+ENV/
+env/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Project specific
+checkpoints/
+results/
+temp/
+*.mp4
+*.avi
+*.wav
+*.jpg
+*.png
+AI_Image.*
+audio.*
+img.*
+
+# Documentation
+README.md
+*.md
+
+# Wav2Lip specific files (not needed for game app)
+inference.py
+preprocess.py
+wav2lip_train.py
+hq_wav2lip_train.py
+color_syncnet_train.py
+hparams.py
+neural_language_model.py
+transformer_language_model.py
+language_model.py
+sdl.py
+audio.py
+evaluation/
+face_detection/
+filelists/
+models/
